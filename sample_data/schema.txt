@@ -23,8 +23,10 @@ RECIPE:
 
 SHOPPING LIST:
 - ID
+- Name         (str)
 - User         (USER id)
 - Recipes      (RECIPE[] id)
+- Created at   (date)
 
 ======
 Notes about some design decisions I made:
