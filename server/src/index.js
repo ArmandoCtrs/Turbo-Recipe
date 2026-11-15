@@ -210,6 +210,10 @@ async function createApp() {
     dotenv.config({ path: path.resolve(import.meta.dirname, "../../.env") });
 
     const app = express();
+    const ai = new GoogleGenAI({ 
+        apiKey: process.env.LLM_API_KEY,
+        apiVersion: "v1beta"
+    });
 
     // Parse request bodies
     app.use(bodyParser.json());
@@ -217,7 +221,7 @@ async function createApp() {
 
     // Configure sessions
     app.use(session({
-        secret: 'your-secret-key',
+        secret: process.env.SESSION_SECRET,
         resave: false,
         saveUninitialized: false,
         cookie: { secure: process.env.NODE_ENV === 'production', maxAge: 24 * 60 * 60 * 1000 } // 24 hours
