@@ -15,8 +15,9 @@
         "nodemon": "^3.1.14"
     },
     "dependencies": {
-        "express-session": "^1.19.0",
         "mongodb": "^7.9.1",
+        "@google/genai": "^3.3.0",
+        "express-session": "^1.19.0",
         "react-router": "^7.18.4"
     }
 }
