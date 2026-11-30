@@ -51,7 +51,7 @@ export function AddRecipe() {
                     Steps
                     <br />
                     <textarea
-                        value={steps}
+                        value={instructions}
                         onChange={(e) => setSInstructions(e.target.value)}
                     />
                 </label>
