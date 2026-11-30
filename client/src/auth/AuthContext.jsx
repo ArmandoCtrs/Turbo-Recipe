@@ -22,7 +22,7 @@ export function AuthProvider({ children }) {
     }, []);
 
     async function login(username, password) {
-        const response = await fetch("/login", {
+        const response = await fetch("/api/login", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -49,7 +49,7 @@ export function AuthProvider({ children }) {
     }
 
     async function register({ username, email, password, firstName, lastName }) {
-        const response = await fetch("/register", {
+        const response = await fetch("/api/register", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
