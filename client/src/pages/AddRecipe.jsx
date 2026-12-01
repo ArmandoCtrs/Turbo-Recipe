@@ -39,7 +39,7 @@ export function AddRecipe() {
 function RecipeForm({ recipe }) {
     const [title, setTitle] = useState(recipe?.name ?? "");
     const [description, setDescription] = useState(recipe?.description ?? "");
-    const [ingredients, setIngredients] = useState([""]);
+    const [ingredients, setIngredients] = useState(recipe?.ingredients ?? [""]);
     const [instructions, setInstructions] = useState(recipe?.instructions ?? "");
     const [tags, setTags] = useState(recipe?.tags.join(", ") ?? "");
     const [error, setError] = useState("");
@@ -159,6 +159,7 @@ function RecipeForm({ recipe }) {
                     <button style={{ display: 'block' }} type="button" onClick={() => handleAdd()}>
                         Add Ingredient
                     </button>
+                    <br />
                 </div>
                 <p>
                     Instructions
