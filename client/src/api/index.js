@@ -7,31 +7,23 @@ These functions will be called on the individual pages and handle all the fetchi
 
 import { useState, useEffect } from "react";
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
-import SAMPLE_RECIPES from "../../../sample_data/recipes.json";
-
-=======
->>>>>>> 4142b63 (Add the actual useRecipes fetch call (yay!!))
-// catch errors
+// Shared error handling for the shopping list calls. The shopping list routes
+// return { message }, while the recipe/favorites routes return { error }, and the
+// generic /api 404 handler returns { error }, so read either key.
 async function handleResponse(response, fallbackMessage) {
     if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        const err = new Error(body.message ?? fallbackMessage);
+        const err = new Error(body.message ?? body.error ?? fallbackMessage);
         err.status = response.status;
         throw err;
     }
     return await response.json();
 }
 
-
->>>>>>> 1e2def6 (Switch shopping list API to take recipe IDs; add API methods on frontend)
 export function useRecipes() {
     const [recipes, setRecipes] = useState(null);
 
     useEffect(() => {
-<<<<<<< HEAD
         let cancelled = false;
 
         fetch("/api/recipes")
@@ -53,12 +45,6 @@ export function useRecipes() {
         return () => {
             cancelled = true;
         };
-=======
-        (async () => {
-            const response = await fetch(`/api/recipes`);
-            setRecipes(await response.json())
-        })(); 
->>>>>>> 4142b63 (Add the actual useRecipes fetch call (yay!!))
     }, []);
 
     return recipes;
@@ -69,11 +55,16 @@ export function useRecipes() {
    This was also a part of the code that CoPilot generated as part of RecipeDetail's functionality. See the prompt at the top of RecipeDetail.jsx for reference. */
 export async function getRecipe(recipeId) {
     const response = await fetch(`/api/recipes/${encodeURIComponent(recipeId)}`);
-    return handleResponse(response, "Unable to load recipe.");
+
+    if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error ?? "Unable to load recipe.");
+    }
+
+    return response.json();
 }
 
 const listsUrl = (userId) => `/api/users/${encodeURIComponent(userId)}/shopping-lists`;
-
 
 // Create a new shopping list from an array of recipe IDs
 export async function createShoppingList(userId, name, recipeIds) {

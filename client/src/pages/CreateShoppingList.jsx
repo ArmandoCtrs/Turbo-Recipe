@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { MiniRecipeCard } from "../components/MiniRecipeCard";
 import { createShoppingList } from "../api";
 import { useAuth } from "../auth/useAuth";
-import { useRecipes } from "../api";
+import { useRecipes, getFavorites } from "../api";
 import { SlidingMessage } from "../components/SlidingMessage";
 
 const styles = {
@@ -122,6 +122,19 @@ export function CreateShoppingList() {
     const [name, setName] = useState("");
     const [selectedRecipes, setSelectedRecipes] = useState([]);
     const [creating, setCreating] = useState(false);
+    const [favoriteIds, setFavoriteIds] = useState(undefined);
+    
+    useEffect(() => {
+        getFavorites()
+            .then((ids) => {
+                console.log(ids);
+                setFavoriteIds(ids);
+            })
+            .catch((error) => {
+                setFavoriteIds([]);
+                console.error(error)
+            });
+    }, []);
 
     const navigate = useNavigate();
     const auth = useAuth();
@@ -133,7 +146,7 @@ export function CreateShoppingList() {
         )
     }
 
-    if (!recipes) {
+    if (!recipes || !favoriteIds) {
         return (
             <Layout>
                 Loading...
@@ -141,14 +154,17 @@ export function CreateShoppingList() {
         )
     }
     
-    if (!auth.user.favorites) {
+    if (favoriteIds.length === 0) {
         return (
             <NoFavoritedRecipes />
         )
     }
 
+    console.log(recipes);
+    console.log(favoriteIds);
+
     const favorites = recipes.filter(recipe => {
-        return auth.user.favorites.includes(recipe.id);
+        return favoriteIds.includes(recipe._id);
     });
 
     const selectContainerStyles = {
