@@ -46,6 +46,14 @@ Do not commit `.env`; it should be excluded in `.gitignore`, but in case it's no
 .env
 .env.*
 
+## Deploying on Vercel
+
+The root `vercel.json` configures the `client` Vite service and the `server`
+Express service. Requests under `/api/` are routed to the server; all other
+paths are routed to the client. Set `MONGODB_URI` in the Vercel project's
+environment variables before deploying. The client calls the server through
+the public `/api/` routes, so no service binding is needed.
+
 ### Modifying recipes
 
 The recipe author can modify or delete their recipe from its detail page. Saving
