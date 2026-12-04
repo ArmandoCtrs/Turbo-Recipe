@@ -19,6 +19,7 @@ export function AddRecipe() {
     const [instructions, setInstructions] = useState(isEditing ? sampleRecipe.instructions : "");
 
     const handleSubmit = (e) => {
+        e.preventDefault();
          if (isEditing) {
             console.log("Update recipe", { id, title, ingredients, instructions });
         } else {
