@@ -206,7 +206,7 @@ export function recipeEditRouter(userCollection, recipeCollection, client) {
     return router;
 }
 
-async function startServer() {
+async function createApp() {
     dotenv.config({ path: path.resolve(import.meta.dirname, "../../.env") });
 
     const app = express();
@@ -231,7 +231,7 @@ async function startServer() {
     const recipeCollection = database.collection("recipes");
 
     // Registration route used by Register.jsx to create a new user account. All fields are required, and it checks for email and username uniqueness, which is enforced by Atlas as well.
-    app.post("/register", async (req, res) => {
+    app.post("/api/register", async (req, res) => {
         const { username, email, password, firstName, lastName } = req.body;
 
         if (
@@ -288,7 +288,7 @@ async function startServer() {
     });
 
     // Login route
-    app.post("/login", async (req, res) => {
+    app.post("/api/login", async (req, res) => {
         const user = await userCollection.findOne({
             username: req.body.username,
             password: req.body.password
@@ -312,7 +312,7 @@ async function startServer() {
     });
 
     // Protected route
-    app.get('/profile', (req, res) => {
+    app.get('/api/profile', (req, res) => {
         // Check if user is logged in
         if (!req.session.user) {
             return res.status(401).json({ message: 'Unauthorized. Please ensure you are logged in, or re-login' });
@@ -322,7 +322,7 @@ async function startServer() {
     });
 
     // Logout route
-    app.post('/logout', (req, res) => {
+    app.post('/api/logout', (req, res) => {
         // Destroy session
         req.session.destroy((err) => {
             if (err) {
@@ -505,14 +505,18 @@ async function startServer() {
         });
     }
 
-    app.listen(3001, () => {
-        console.log("Server listening on port 3001");
-        if (isProd) {
-            console.log(`Frontend link: http://localhost:3001`);
-        }
-    });
+    return app;
 }
 
+const app = await createApp();
+
+export default app;
+
 if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
-    await startServer();
+    app.listen(3001, () => {
+        console.log("Server listening on port 3001");
+        if (!process.argv.includes("--dev")) {
+            console.log("Frontend link: http://localhost:3001");
+        }
+    });
 }

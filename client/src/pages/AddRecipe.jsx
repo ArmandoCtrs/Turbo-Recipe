@@ -39,7 +39,7 @@ export function AddRecipe() {
 function RecipeForm({ recipe }) {
     const [title, setTitle] = useState(recipe?.name ?? "");
     const [description, setDescription] = useState(recipe?.description ?? "");
-    const [ingredients, setIngredients] = useState(recipe?.ingredients.join("\n") ?? "");
+    const [ingredients, setIngredients] = useState(recipe?.ingredients ?? [""]);
     const [instructions, setInstructions] = useState(recipe?.instructions ?? "");
     const [tags, setTags] = useState(recipe?.tags.join(", ") ?? "");
     const [error, setError] = useState("");
@@ -55,10 +55,7 @@ function RecipeForm({ recipe }) {
             const fields = {
                 name: title.trim(),
                 description: description.trim() || undefined,
-                ingredients: ingredients
-                    .split("\n")
-                    .map((ingredient) => ingredient.trim())
-                    .filter(Boolean),
+                ingredients: ingredients,
                 instructions: instructions.trim(),
                 tags: tags
                     .split(",")
@@ -90,6 +87,32 @@ function RecipeForm({ recipe }) {
         }
     };
 
+    //three additional functions to handle changing size of ingredients array
+    function handleAdd() {
+        setError("");
+        const values = [...ingredients];
+        values.push("");
+        setIngredients(values);
+    }
+
+    function handleRemove(i) {
+        setError("");
+        const values = [...ingredients];
+        if (values.length > 1) {
+            values.splice(i, 1);
+            setIngredients(values);
+        } else {
+            setError("Cannot delete item in single ingredient list!");
+        }
+    }
+
+    function handleChange(i, event) {
+        setError("");
+        const values = [...ingredients];
+        values[i] = event.target.value;
+        setIngredients(values);
+    }
+
     return (
         <Layout>
             <h1>{recipe ? "Modify Recipe" : "Add Recipe"}</h1>
@@ -113,15 +136,31 @@ function RecipeForm({ recipe }) {
                         onChange={(event) => setDescription(event.target.value)}
                     />
                 </p>
-                <p>
-                    Ingredients (one per line)
-                    <textarea
-                        style={{ display: "block" }}
-                        value={ingredients}
-                        onChange={(event) => setIngredients(event.target.value)}
-                        required
-                    />
-                </p>
+                <div>
+                    <p>Ingredients</p> 
+                    {ingredients.map((ingredients, idx) => {
+                        return (
+                            <div key={`${"asdf"}-${idx}`}>
+                                <input
+                                    style={{ display: 'inline' }}
+                                    type="text"
+                                    placeholder="Enter text"
+                                    value={ingredients || ""}
+                                    onChange={(e) => handleChange(idx, e)}
+                                />
+                                <button style={{ display: 'inline' }} type="button" onClick={() => handleRemove(idx)}>
+                                    Delete
+                                </button>
+                            </div>
+                            
+                        );
+                        
+                    })}
+                    <button style={{ display: 'block' }} type="button" onClick={() => handleAdd()}>
+                        Add Ingredient
+                    </button>
+                    <br />
+                </div>
                 <p>
                     Instructions
                     <textarea
