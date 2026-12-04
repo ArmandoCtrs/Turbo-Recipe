@@ -48,7 +48,7 @@ export function AddRecipe() {
                     />
                 </label>
                 <label style={label}>
-                    Steps
+                    Instructions
                     <br />
                     <textarea
                         value={instructions}
