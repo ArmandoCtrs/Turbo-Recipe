@@ -7,7 +7,7 @@ const label = { display: "block", marginBottom: "1.25rem" };
 const sampleRecipe = {
     title: "Weeknight Chili",
     ingredients: "Beans\nTomatoes\nOnion",
-    steps: "Chop the onion\nSimmer for 30 minutes",
+    instructions: "Chop the onion\nSimmer for 30 minutes",
 };
 
 export function AddRecipe() {
