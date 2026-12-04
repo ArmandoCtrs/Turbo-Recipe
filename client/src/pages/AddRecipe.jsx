@@ -52,7 +52,7 @@ export function AddRecipe() {
                     <br />
                     <textarea
                         value={instructions}
-                        onChange={(e) => setSInstructions(e.target.value)}
+                        onChange={(e) => setInstructions(e.target.value)}
                     />
                 </label>
                 <button type="submit">
