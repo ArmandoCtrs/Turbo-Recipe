@@ -127,7 +127,6 @@ export function CreateShoppingList() {
     useEffect(() => {
         getFavorites()
             .then((ids) => {
-                console.log(ids);
                 setFavoriteIds(ids);
             })
             .catch((error) => {
@@ -159,9 +158,6 @@ export function CreateShoppingList() {
             <NoFavoritedRecipes />
         )
     }
-
-    console.log(recipes);
-    console.log(favoriteIds);
 
     const favorites = recipes.filter(recipe => {
         return favoriteIds.includes(recipe._id);

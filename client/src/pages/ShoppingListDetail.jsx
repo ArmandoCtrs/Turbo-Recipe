@@ -1,8 +1,8 @@
 import { useAuth } from "../auth/useAuth"
 import { Layout } from "../components/Layout"
-import { getShoppingList } from "../api";
+import { deleteShoppingList, getShoppingList } from "../api";
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router";
+import { useParams, Link, useNavigate } from "react-router";
 
 const styles = {
     page: {
@@ -118,6 +118,15 @@ const styles = {
         gap: 16,
         borderBottom: "1px solid #c6cbd3",
         paddingBottom: 8,
+    },
+    deleteButton: {
+        background: "none",
+        border: "none",
+        padding: 0,
+        color: "#0066cc",
+        textDecoration: "underline",
+        cursor: "pointer",
+        font: "inherit",
     },
     panelName: {
         margin: 0,
@@ -239,6 +248,7 @@ function ItemDetail({ category, item, onBack }) {
 export function ShoppingListDetail() {
     const [list, setList] = useState(undefined);
     const [selected, setSelected] = useState(null); // { category, item }
+    const navigate = useNavigate();
     const auth = useAuth();
     const { shoppingListId } = useParams();
     
@@ -287,13 +297,28 @@ export function ShoppingListDetail() {
         }
     };
 
+    const deleteList = async () => {
+        try {
+            const yes = confirm("Are you sure you want to delete this shopping list?")
+            if (!yes) return;
+            await deleteShoppingList(auth.user.id, list.id);
+            navigate("/shopping-lists");
+        } catch (err) {
+            alert("Failed to delete shopping list. Please try again later.");
+        }
+    }
+
     return (
         <Layout>
             <div style={styles.page}>
                 <div style={styles.header}>
                     <h1 style={styles.title}>"{list.name}"</h1>
                     <div style={styles.headerMeta}>
-                        <Link to="/shopping-lists">&larr; Back to all shopping lists</Link>
+                        <span>
+                            <Link to="/shopping-lists">&larr; Back</Link>
+                            {" | "}
+                            <Link to="#" onClick={deleteList}>Delete</Link>
+                        </span>
                         {list.createdAt && (
                             <span style={styles.created}>
                                 Created {formatCreated(list.createdAt)}
