@@ -40,6 +40,8 @@ npm install
 MongoDB is declared as a root workspace dependency, so the root `npm install` installs it automatically. The server workspace also declares its server dependencies, including `mongodb`, `dotenv`, `express`, `express-session`, and `body-parser`.
 
 A `.env` file will be shared privately, and is to be placed in the repository root and set.
+Set `MONGODB_URI` and a long, random `SESSION_SECRET` in this file. You can
+generate a session secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 
 Do not commit `.env`; it should be excluded in `.gitignore`, but in case it's not, add these entries into `.gitignore`.
 
@@ -50,8 +52,13 @@ Do not commit `.env`; it should be excluded in `.gitignore`, but in case it's no
 
 The root `vercel.json` configures the `client` Vite service and the `server`
 Express service. Requests under `/api/` are routed to the server; all other
-paths are routed to the client. Set `MONGODB_URI` in the Vercel project's
-environment variables before deploying. The client calls the server through
+paths are routed to the client. Set `MONGODB_URI` and `SESSION_SECRET` in the
+Vercel project's environment variables before deploying. Use the same secret
+across instances of an environment and keep it private. Changing it signs out
+existing sessions. Enable access to System Environment Variables in Vercel so
+the server can recognize Vercel's HTTPS proxy. Sessions are stored in the `db.sessions` MongoDB collection,
+so the database user needs permission to read and write it and create its
+expiration index. The client calls the server through
 the public `/api/` routes, so no service binding is needed.
 
 ### Modifying recipes
