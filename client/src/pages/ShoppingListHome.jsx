@@ -18,7 +18,7 @@ const gridStyle = {
 
 export function ShoppingListHome() {
     const [res, setRes] = useState();
-    const [shoppingLists, setShoppingLists] = useState([]);
+    const [shoppingLists, setShoppingLists] = useState(null);
     const navigate = useNavigate();
     const { user } = useAuth();
 
@@ -37,7 +37,9 @@ export function ShoppingListHome() {
                 + Create New Shopping List
             </button>
             <h2>My Shopping Lists</h2>
-            { shoppingLists.length ? (
+            { shoppingLists === null ? (
+                <p>Loading shopping lists...</p>
+            ) : shoppingLists.length ? (
                 <div style={gridStyle}>
                     {shoppingLists.map(lst => (
                         <ShoppingListCard key={lst.id} shoppingList={lst} />
