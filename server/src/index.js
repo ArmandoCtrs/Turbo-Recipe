@@ -1,6 +1,7 @@
 import path from "path";
 import express from "express";
 import session from 'express-session';
+import MongoStore from "connect-mongo";
 import bodyParser from 'body-parser';
 import dotenv from "dotenv";
 import { MongoClient, ObjectId } from "mongodb";
@@ -206,7 +207,7 @@ export function recipeEditRouter(userCollection, recipeCollection, client) {
     return router;
 }
 
-async function createApp() {
+export async function createApp() {
     dotenv.config({ path: path.resolve(import.meta.dirname, "../../.env") });
 
     const app = express();
@@ -216,13 +217,11 @@ async function createApp() {
     app.use(bodyParser.json());
     app.use(bodyParser.urlencoded({ extended: true }));
 
-    // Configure sessions
-    app.use(session({
-        secret: 'your-secret-key',
-        resave: false,
-        saveUninitialized: false,
-        cookie: { secure: process.env.NODE_ENV === 'production', maxAge: 24 * 60 * 60 * 1000 } // 24 hours
-    }));
+    const isProduction = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+    const sessionSecret = process.env.SESSION_SECRET;
+    if (!sessionSecret) {
+        throw new Error("SESSION_SECRET must be set.");
+    }
 
     const client = new MongoClient(process.env.MONGODB_URI);
     await client.connect();
@@ -230,6 +229,16 @@ async function createApp() {
     const database = client.db("db");
     const userCollection = database.collection("users");
     const recipeCollection = database.collection("recipes");
+
+    if (process.env.VERCEL) app.set("trust proxy", 1);
+
+    app.use(session({
+        secret: sessionSecret,
+        store: MongoStore.create({ client, dbName: "db" }),
+        resave: false,
+        saveUninitialized: false,
+        cookie: { secure: isProduction, httpOnly: true, sameSite: "lax", maxAge: 24 * 60 * 60 * 1000 }
+    }));
 
     // Registration route used by Register.jsx to create a new user account. All fields are required, and it checks for email and username uniqueness, which is enforced by Atlas as well.
     app.post("/api/register", async (req, res) => {
