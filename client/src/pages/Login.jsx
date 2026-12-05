@@ -1,13 +1,24 @@
 import { useAuth } from "../auth/useAuth";
 import { useLocation, useNavigate } from "react-router";
-import { SampleSitemap } from "../utils/SampleSitemap";
 import { AppHeader } from "../components/AppHeader";
 import { Link } from "react-router";
 import { useState } from "react";
 import { Navigate } from "react-router";
 
+const fieldStyle = {
+    display: "block",
+    boxSizing: "border-box",
+    marginTop: 4,
+    marginBottom: 16,
+    padding: "8px 10px",
+    border: "1px solid #ccc",
+    borderRadius: 4,
+    font: "inherit",
+    fontWeight: "normal",
+};
+const labelStyle = { display: "block", margin: 0, fontWeight: 600, fontSize: 14 };
+
 export function Login() {
-    // this page is a SAMPLE to test the login flow
     const auth = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
@@ -53,17 +64,26 @@ export function Login() {
     return (
         <div id="container">
             <AppHeader />
-            <form onSubmit={onSubmit}>
-                <h1>Login</h1>
-                <p>Please enter your username and password to login.</p>
-                <hr />
-                <label htmlFor="username">Username</label>
-                <input type="text" placeholder="Enter Username" name="username" required />
+            <form
+                onSubmit={onSubmit}
+                style={{
+                    width: "100%",
+                    margin: "0 auto",
+                    minHeight: 0,
+                    overflowY: "auto",
+                    paddingRight: "16px",
+                }}
+            >
+                <h1 style={{ margin: "0 auto 16px" }}>Login</h1>
+                <p style={{ marginTop: 0 }}>Please enter your username and password to login.</p>
+                <hr style={{ margin: "16px 0" }} />
+                <label htmlFor="username" style={labelStyle}>Username</label>
+                <input style={fieldStyle} type="text" placeholder="Enter Username" name="username" required />
 
-                <label htmlFor="password">Password</label>
-                <input type="password" placeholder="Enter Password" name="password" required />
+                <label htmlFor="password" style={labelStyle}>Password</label>
+                <input style={fieldStyle} type="password" placeholder="Enter Password" name="password" required />
 
-                <label>
+                <label style={{ display: "block", marginBottom: 16, fontSize: 14 }}>
                     <input
                         type="checkbox"
                         defaultChecked={true}
@@ -72,20 +92,25 @@ export function Login() {
                     Remember me
                 </label>
 
-                <label>
-                    <button className="action-button" type="submit" disabled={isSubmitting}>
-                        {isSubmitting ? "Logging in..." : "Login"}
+                <label style={{ display: "flex", gap: 12, marginBottom: 16 }}>
+                    <button className="action-button" type="submit">Login</button>
+                    <button 
+                        className="action-button" 
+                        type="reset"
+                        onClick={() => setLoginError("")}
+                    >
+                        Cancel
                     </button>
-                    <button className="action-button" type="reset" disabled={isSubmitting}>Cancel</button>
                 </label>
-                
+
                 {loginError && (
-                    <p role="alert" style={{ color: "red" }}>
+                    <p
+                        role="alert"
+                        style={{ margin: "0 0 16px", padding: "8px 12px", background: "#fdecea", color: "#b71c1c", border: "1px solid #f5c6cb", borderRadius: 4 }}
+                    >
                         {loginError}
                     </p>
                 )}
-                <br />
-                <Link to="/forgot-password">Forgot password?</Link>
                 <br />
                 <Link to="/register">Need to register?</Link>
             </form>
