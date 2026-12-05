@@ -210,6 +210,7 @@ async function createApp() {
     dotenv.config({ path: path.resolve(import.meta.dirname, "../../.env") });
 
     const app = express();
+    app.set("trust proxy", 1);
 
     // Parse request bodies
     app.use(bodyParser.json());
