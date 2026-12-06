@@ -301,15 +301,14 @@ async function createApp() {
             return res.status(401).json({ message: "Invalid username or password." });
         }
 
-        req.session.user = {
-            id: user._id,
-            username: user.username,
-            firstName: user.firstName,
-            lastName: user.lastName
-        };
-
         try {
             if (await bcrypt.compare(req.body.password, user.password)) {
+                req.session.user = {
+                    id: user._id,
+                    username: user.username,
+                    firstName: user.firstName,
+                    lastName: user.lastName
+                };
                 res.json({
                     message: "Login successful",
                     user: req.session.user
