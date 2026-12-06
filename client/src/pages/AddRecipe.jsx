@@ -69,15 +69,7 @@ export function AddRecipe() {
                 <button type="submit">
                     {isEditing ? "Save changes" : "Save recipe"}
                 </button>
-                  {isEditing && (
-                    <button
-                        type="button"
-                        onClick={handleDelete}
-                        style={{ marginLeft: "0.75rem" }}
-                    >
-                        Delete recipe
-                    </button>
-                )}
+                 
             </form>
         </Layout>
     );
