@@ -218,11 +218,6 @@ export async function createApp() {
     }
 
     const app = express();
-    app.set("trust proxy", 1);
-    const ai = new GoogleGenAI({ 
-        apiKey: process.env.LLM_API_KEY,
-        apiVersion: "v1beta"
-    });
 
     // Parse request bodies
     app.use(bodyParser.json());
@@ -242,17 +237,6 @@ export async function createApp() {
     const database = client.db("db");
     const userCollection = database.collection("users");
     const recipeCollection = database.collection("recipes");
-    const shoppingListCollection = database.collection("shopping-lists");
-
-    if (process.env.VERCEL) app.set("trust proxy", 1);
-
-    app.use(session({
-        secret: sessionSecret,
-        store: MongoStore.create({ client, dbName: "db" }),
-        resave: false,
-        saveUninitialized: false,
-        cookie: { secure: isProduction, httpOnly: true, sameSite: "lax", maxAge: 24 * 60 * 60 * 1000 }
-    }));
 
     // Registration route used by Register.jsx to create a new user account. All fields are required, and it checks for email and username uniqueness, which is enforced by Atlas as well.
     app.post("/api/register", async (req, res) => {
