@@ -10,6 +10,7 @@ export function Register() {
     const navigate = useNavigate();
     const location = useLocation();
     const [registrationError, setRegistrationError] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     // if we got redirected here, it stashed the original destination
     // this way we can send the user back to where they were trying to go after login
@@ -17,6 +18,7 @@ export function Register() {
 
     async function onSubmit(event) {
         event.preventDefault();
+        if (isSubmitting) return;
         setRegistrationError("");
         const formData = new FormData(event.currentTarget);
 
@@ -32,6 +34,7 @@ export function Register() {
             return;
         }
 
+        setIsSubmitting(true);
         try {
             await auth.register({
                 username,
@@ -45,6 +48,8 @@ export function Register() {
         } catch (error) {
             console.error("Registration failed:", error);
             setRegistrationError(error.message || "Unable to register.");
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -78,7 +83,9 @@ export function Register() {
                     <label htmlFor="password-repeat">Repeat Password</label>
                     <input type="password" placeholder="Repeat Password" name="password-repeat" required/>
                     
-                    <button className="action-button" type="submit">Sign Up</button>
+                    <button className="action-button" type="submit" disabled={isSubmitting}>
+                        {isSubmitting ? "Signing up..." : "Sign Up"}
+                    </button>
                     
                     <label>
                     <input
@@ -93,7 +100,7 @@ export function Register() {
                         <a href="#" style={{ color: "dodgerblue" }}>Terms &amp; Privacy</a>.
                     </p>
 
-                    <button type="reset">Cancel</button>
+                    <button type="reset" disabled={isSubmitting}>Cancel</button>
                     <br />
                     <Link to="/login">Already have an account? Login here</Link>
                     {registrationError && (

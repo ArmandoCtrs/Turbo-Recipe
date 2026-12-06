@@ -37,7 +37,7 @@ cd Turbo-Recipe
 npm install
 ```
 
-MongoDB is declared as a root workspace dependency, so the root `npm install` installs it automatically. The server workspace also declares its server dependencies, including `mongodb`, `dotenv`, `express`, `express-session`, and `body-parser`.
+MongoDB is declared as a root workspace dependency, so the root `npm install` installs it automatically. The server workspace also declares its server dependencies, including `mongodb`, `dotenv`, `express`, `express-session`, `body-parser`, and `bcryptjs`.
 
 A `.env` file will be shared privately, and is to be placed in the repository root and set.
 Set `MONGODB_URI` and a long, random `SESSION_SECRET` in this file. You can
@@ -60,6 +60,16 @@ the server can recognize Vercel's HTTPS proxy. Sessions are stored in the `db.se
 so the database user needs permission to read and write it and create its
 expiration index. The client calls the server through
 the public `/api/` routes, so no service binding is needed.
+
+### Password handling
+
+The browser sends the entered password to the same-origin API; it must not hash
+or persist the password. In production, these requests use HTTPS. The server
+hashes passwords with `bcryptjs` before storing them and verifies submitted
+passwords against those hashes during login. Existing database accounts with
+plaintext passwords must be securely migrated or have their passwords reset
+before using the hashed-password login; the server does not fall back to
+plaintext comparison.
 
 ### Modifying recipes
 

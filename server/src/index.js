@@ -5,6 +5,7 @@ import MongoStore from "connect-mongo";
 import bodyParser from 'body-parser';
 import dotenv from "dotenv";
 import { MongoClient, ObjectId } from "mongodb";
+import bcrypt from "bcryptjs";
 
 export function favoritesRouter(userCollection, recipeCollection, client) {
     const router = express.Router();
@@ -243,6 +244,7 @@ export async function createApp() {
     // Registration route used by Register.jsx to create a new user account. All fields are required, and it checks for email and username uniqueness, which is enforced by Atlas as well.
     app.post("/api/register", async (req, res) => {
         const { username, email, password, firstName, lastName } = req.body;
+        const saltRounds = 10;
 
         if (
             typeof username !== "string" || !username.trim() ||
@@ -258,6 +260,7 @@ export async function createApp() {
         try {
             const normalizedUsername = username.trim();
             const normalizedEmail = email.trim().toLowerCase();
+            const hashedPassword = await bcrypt.hash(req.body.password, saltRounds);
 
             const existingUser = await userCollection.findOne({
                 $or: [
@@ -276,7 +279,7 @@ export async function createApp() {
             const result = await userCollection.insertOne({
                 username: normalizedUsername,
                 email: normalizedEmail,
-                password,
+                password: hashedPassword,
                 firstName: firstName.trim(),
                 lastName: lastName.trim(),
                 favorites: []
@@ -300,25 +303,31 @@ export async function createApp() {
     // Login route
     app.post("/api/login", async (req, res) => {
         const user = await userCollection.findOne({
-            username: req.body.username,
-            password: req.body.password
+            username: req.body.username
         });
 
         if (!user) {
             return res.status(401).json({ message: "Invalid username or password." });
         }
 
-        req.session.user = {
-            id: user._id,
-            username: user.username,
-            firstName: user.firstName,
-            lastName: user.lastName
-        };
-
-        res.json({
-            message: "Login successful",
-            user: req.session.user
-        });
+        try {
+            if (await bcrypt.compare(req.body.password, user.password)) {
+                req.session.user = {
+                    id: user._id,
+                    username: user.username,
+                    firstName: user.firstName,
+                    lastName: user.lastName
+                };
+                res.json({
+                    message: "Login successful",
+                    user: req.session.user
+                });
+            } else {
+                res.status(401).json({ message: "Invalid username or password." });
+            }
+        } catch {
+            res.status(500).json({ message: "Error logging in." });
+        }
     });
 
     // Protected route
@@ -354,7 +363,7 @@ export async function createApp() {
 
     app.post("/api/recipes", async (req, res) => {
         if (!req.session.user) {
-            return res.status(401).json({ error: "" });
+            return res.status(401).json({ error: "Unauthorized. Please ensure you are logged in, or re-login" });
         }
 
         const { name, description, ingredients, instructions, tags } = req.body;

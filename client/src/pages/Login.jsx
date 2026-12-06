@@ -17,12 +17,15 @@ export function Login() {
     const redirectTo = location.state?.from?.pathname || "/";
 
     const [loginError, setLoginError] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     async function onSubmit(event) {
         event.preventDefault();
+        if (isSubmitting) return;
 
         // Clear any previous error
         setLoginError("");
+        setIsSubmitting(true);
 
         const formData = new FormData(event.currentTarget);
 
@@ -37,6 +40,8 @@ export function Login() {
             console.error("Login failed:", error);
 
             setLoginError(error.message || "Invalid username or password.");
+        } finally {
+            setIsSubmitting(false);
         }
     }
 
@@ -68,8 +73,10 @@ export function Login() {
                 </label>
 
                 <label>
-                    <button className="action-button" type="submit">Login</button>
-                    <button className="action-button" type="reset">Cancel</button>
+                    <button className="action-button" type="submit" disabled={isSubmitting}>
+                        {isSubmitting ? "Logging in..." : "Login"}
+                    </button>
+                    <button className="action-button" type="reset" disabled={isSubmitting}>Cancel</button>
                 </label>
                 
                 {loginError && (
