@@ -218,6 +218,10 @@ export async function createApp() {
     }
 
     const app = express();
+    const ai = new GoogleGenAI({
+        apiKey: process.env.LLM_API_KEY,
+        apiVersion: "v1beta"
+    });
 
     // Parse request bodies
     app.use(bodyParser.json());
@@ -237,6 +241,7 @@ export async function createApp() {
     const database = client.db("db");
     const userCollection = database.collection("users");
     const recipeCollection = database.collection("recipes");
+    const shoppingListCollection = database.collection("shopping-lists");
 
     // Registration route used by Register.jsx to create a new user account. All fields are required, and it checks for email and username uniqueness, which is enforced by Atlas as well.
     app.post("/api/register", async (req, res) => {
