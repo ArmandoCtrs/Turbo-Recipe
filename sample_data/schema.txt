@@ -8,6 +8,9 @@ USER:
 - Username     (str)
 - First name   (str)
 - Last name    (str)
+- Email        (str)
+- Password hash (bcrypt; stored in the `password` field)
+- Favorites    (RECIPE[] id)
 
 RECIPE:
 - ID
