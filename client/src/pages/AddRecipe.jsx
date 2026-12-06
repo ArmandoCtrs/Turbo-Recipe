@@ -12,6 +12,7 @@ const sampleRecipe = {
 
 export function AddRecipe() {
     const { id } = useParams();
+    const navigate = useNavigate();
     const isEditing = Boolean(id);
     
     const [title, setTitle] = useState(isEditing ? sampleRecipe.title : "");
@@ -25,6 +26,15 @@ export function AddRecipe() {
         } else {
             console.log("Create recipe", { title, ingredients, instructions });
         }
+    };
+
+      const handleDelete = () => {
+        if (!window.confirm("Delete this recipe? This cannot be undone.")) {
+            return;
+        }
+        console.log("Delete recipe", { id });
+        // TODO: send the delete request to your API, then go back to the list
+        navigate("/recipes");
     };
 
     return (
@@ -59,6 +69,15 @@ export function AddRecipe() {
                 <button type="submit">
                     {isEditing ? "Save changes" : "Save recipe"}
                 </button>
+                  {isEditing && (
+                    <button
+                        type="button"
+                        onClick={handleDelete}
+                        style={{ marginLeft: "0.75rem" }}
+                    >
+                        Delete recipe
+                    </button>
+                )}
             </form>
         </Layout>
     );
