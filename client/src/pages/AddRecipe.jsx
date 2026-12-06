@@ -8,7 +8,14 @@ const sampleRecipe = {
     title: "Weeknight Chili",
     ingredients: "Beans\nTomatoes\nOnion",
     instructions: "Chop the onion\nSimmer for 30 minutes",
+    tags: "dinner, spicy",
 };
+
+const parseTags = (text) =>
+    text
+        .split(",")
+        .map((tag) => tag.trim().toLowerCase())
+        .filter(Boolean);
 
 export function AddRecipe() {
     const { id } = useParams();
@@ -18,13 +25,15 @@ export function AddRecipe() {
     const [title, setTitle] = useState(isEditing ? sampleRecipe.title : "");
     const [ingredients, setIngredients] = useState(isEditing ? sampleRecipe.ingredients : "");
     const [instructions, setInstructions] = useState(isEditing ? sampleRecipe.instructions : "");
+    const [tags, setTags] = useState(isEditing ? sampleRecipe.tags : "");
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        const tagList = parseTags(tags);
          if (isEditing) {
-            console.log("Update recipe", { id, title, ingredients, instructions });
+            console.log("Update recipe", { id, title, ingredients, instructions, tags: tagList });
         } else {
-            console.log("Create recipe", { title, ingredients, instructions });
+            console.log("Create recipe", { title, ingredients, instructions, tags: tagList });
         }
     };
 
@@ -64,6 +73,15 @@ export function AddRecipe() {
                     <textarea
                         value={instructions}
                         onChange={(e) => setInstructions(e.target.value)}
+                    />
+                </label>
+                <label style={label}>
+                    Tags
+                    <br />
+                    <input
+                        value={tags}
+                        onChange={(e) => setTags(e.target.value)}
+                        placeholder="dinner, spicy, vegetarian"
                     />
                 </label>
                 <button type="submit">
