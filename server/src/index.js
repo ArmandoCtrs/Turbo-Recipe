@@ -218,6 +218,7 @@ export async function createApp() {
     }
 
     const app = express();
+    app.set("trust proxy", 1);
     const ai = new GoogleGenAI({
         apiKey: process.env.LLM_API_KEY,
         apiVersion: "v1beta"
@@ -227,16 +228,22 @@ export async function createApp() {
     app.use(bodyParser.json());
     app.use(bodyParser.urlencoded({ extended: true }));
 
-    // Configure sessions
-    app.use(session({
-        secret: process.env.SESSION_SECRET,
-        resave: false,
-        saveUninitialized: false,
-        cookie: { secure: process.env.NODE_ENV === 'production', maxAge: 24 * 60 * 60 * 1000 } // 24 hours
-    }));
-
     const client = new MongoClient(process.env.MONGODB_URI);
     await client.connect();
+
+    // Sessions live in db.sessions so they survive restarts and are shared across Vercel instances
+    app.use(session({
+        secret: process.env.SESSION_SECRET,
+        store: MongoStore.create({ client, dbName: "db" }),
+        resave: false,
+        saveUninitialized: false,
+        cookie: {
+            secure: process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
+            httpOnly: true,
+            sameSite: "lax",
+            maxAge: 24 * 60 * 60 * 1000 // 24 hours
+        }
+    }));
 
     const database = client.db("db");
     const userCollection = database.collection("users");
