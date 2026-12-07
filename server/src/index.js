@@ -6,6 +6,8 @@ import bodyParser from 'body-parser';
 import dotenv from "dotenv";
 import { MongoClient, ObjectId } from "mongodb";
 import bcrypt from "bcryptjs";
+import { GoogleGenAI } from "@google/genai";
+import { createShoppingList, resolveRecipes, validateRecipeList } from "./shopping-list/index.js";
 
 export function favoritesRouter(userCollection, recipeCollection, client) {
     const router = express.Router();
@@ -211,18 +213,27 @@ export function recipeEditRouter(userCollection, recipeCollection, client) {
 export async function createApp() {
     dotenv.config({ path: path.resolve(import.meta.dirname, "../../.env") });
 
+    if (!(process.env.SESSION_SECRET && process.env.LLM_API_KEY && process.env.MONGODB_URI)) {
+        throw new Error(".env file not properly configured. See .env.example for additional information");
+    }
+
     const app = express();
-    app.set("trust proxy", 1);
+    const ai = new GoogleGenAI({
+        apiKey: process.env.LLM_API_KEY,
+        apiVersion: "v1beta"
+    });
 
     // Parse request bodies
     app.use(bodyParser.json());
     app.use(bodyParser.urlencoded({ extended: true }));
 
-    const isProduction = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
-    const sessionSecret = process.env.SESSION_SECRET;
-    if (!sessionSecret) {
-        throw new Error("SESSION_SECRET must be set.");
-    }
+    // Configure sessions
+    app.use(session({
+        secret: process.env.SESSION_SECRET,
+        resave: false,
+        saveUninitialized: false,
+        cookie: { secure: process.env.NODE_ENV === 'production', maxAge: 24 * 60 * 60 * 1000 } // 24 hours
+    }));
 
     const client = new MongoClient(process.env.MONGODB_URI);
     await client.connect();
@@ -230,16 +241,7 @@ export async function createApp() {
     const database = client.db("db");
     const userCollection = database.collection("users");
     const recipeCollection = database.collection("recipes");
-
-    if (process.env.VERCEL) app.set("trust proxy", 1);
-
-    app.use(session({
-        secret: sessionSecret,
-        store: MongoStore.create({ client, dbName: "db" }),
-        resave: false,
-        saveUninitialized: false,
-        cookie: { secure: isProduction, httpOnly: true, sameSite: "lax", maxAge: 24 * 60 * 60 * 1000 }
-    }));
+    const shoppingListCollection = database.collection("shopping-lists");
 
     // Registration route used by Register.jsx to create a new user account. All fields are required, and it checks for email and username uniqueness, which is enforced by Atlas as well.
     app.post("/api/register", async (req, res) => {
@@ -491,6 +493,139 @@ export async function createApp() {
             })));
         } catch (error) {
             next(error);
+        }
+    });
+
+    // DB document -> the JSON shape the frontend already expects
+    function serializeShoppingList(doc) {
+        return {
+            id: String(doc._id),
+            name: doc.name,
+            user: String(doc.user),
+            createdAt: doc.creationDate.getTime(),
+            contents: doc.contents,
+        };
+    }
+
+    // Every shopping list route requires the logged-in user to match :userId
+    app.use("/api/users/:userId/shopping-lists", (req, res, next) => {
+        const sessionId = req.session.user && String(req.session.user.id);
+        if (!sessionId || sessionId !== req.params.userId || !ObjectId.isValid(sessionId)) {
+            return res.status(401).json({ message: "Unauthorized" });
+        }
+        next();
+    });
+
+    // Create a new shopping list
+    app.post("/api/users/:userId/shopping-lists/new", async (req, res) => {
+        try {
+            const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+            if (!name || name.length > 100) {
+                return res.status(400).json({ message: "A list name (max 100 characters) is required" });
+            }
+
+            // Fetch only the requested recipes. Malformed ids are skipped here, and
+            // resolveRecipes then reports them as unknown. A DB failure in this block
+            // is not caught below, so it correctly becomes a 500 instead of a 400.
+            const requestedIds = Array.isArray(req.body.recipes)
+                ? req.body.recipes
+                    .filter((id) => typeof id === "string" && /^[0-9a-f]{24}$/i.test(id))
+                    .map((id) => new ObjectId(id))
+                : [];
+            const found = await recipeCollection
+                .find({ _id: { $in: requestedIds } }, { projection: { name: 1, ingredients: 1 } })
+                .toArray();
+            const allRecipes = found.map((r) => ({ ...r, id: String(r._id) }));
+
+            let selected;
+            try {
+                selected = resolveRecipes(req.body.recipes, allRecipes);
+            } catch (err) {
+                console.log(err);
+                return res.status(400).json({ message: "Invalid list of recipes" });
+            }
+
+            // Too many ingredients, an over-long ingredient, etc. is a client error, not a 500
+            const problem = validateRecipeList(selected);
+            if (problem) return res.status(400).json({ message: problem });
+
+            const contents = await createShoppingList(selected, ai);
+
+            const doc = {
+                name,
+                user: new ObjectId(req.session.user.id),
+                creationDate: new Date(),
+                contents,
+            };
+            const result = await shoppingListCollection.insertOne(doc);
+
+            res.json(serializeShoppingList({ ...doc, _id: result.insertedId }));
+        } catch (err) {
+            console.error(err);
+            res.status(err.status ?? 500).json({
+                message: err.status ? err.message : "Something went wrong"
+            });
+        }
+    });
+
+    // Delete a shopping list
+    app.delete("/api/users/:userId/shopping-lists/:listId", async (req, res) => {
+        try {
+            if (!ObjectId.isValid(req.params.listId)) {
+                return res.status(404).json({ message: "Not found" });
+            }
+
+            const result = await shoppingListCollection.deleteOne({
+                _id: new ObjectId(req.params.listId),
+                user: new ObjectId(req.session.user.id),
+            });
+
+            if (!result.deletedCount) {
+                return res.status(404).json({ message: "Not found" });
+            }
+            res.json({ message: "Success" });
+        } catch (err) {
+            console.error(err);
+            res.status(500).json({ message: "Something went wrong" });
+        }
+    });
+
+    // Get all of the user's shopping lists (oldest first, same as before)
+    app.get("/api/users/:userId/shopping-lists", async (req, res) => {
+        try {
+            const lists = await shoppingListCollection
+                .find({ user: new ObjectId(req.session.user.id) })
+                .sort({ creationDate: 1 })
+                .toArray();
+            res.json(lists.map(serializeShoppingList));
+        } catch (err) {
+            console.error(err);
+            res.status(500).json({ message: "Something went wrong" });
+        }
+    });
+
+    // Get just one shopping list
+    app.get("/api/users/:userId/shopping-lists/:listId", async (req, res) => {
+        try {
+            if (!ObjectId.isValid(req.params.listId)) {
+                return res.status(404).json({ message: "Not found" });
+            }
+
+            const doc = await shoppingListCollection.findOne({
+                _id: new ObjectId(req.params.listId),
+            });
+
+            if (!doc) {
+                return res.status(404).json({ message: "Not found" });
+            }
+            if (!doc.user.equals(new ObjectId(req.session.user.id))) {
+                return res.status(403).json({ message: "Forbidden" });
+            }
+
+            res.json(serializeShoppingList(doc));
+        } catch (err) {
+            console.error(err);
+            res.status(500).json({ message: "Something went wrong" });
         }
     });
 

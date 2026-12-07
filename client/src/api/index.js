@@ -7,6 +7,19 @@ These functions will be called on the individual pages and handle all the fetchi
 
 import { useState, useEffect } from "react";
 
+// Shared error handling for the shopping list calls. The shopping list routes
+// return { message }, while the recipe/favorites routes return { error }, and the
+// generic /api 404 handler returns { error }, so read either key.
+async function handleResponse(response, fallbackMessage) {
+    if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        const err = new Error(body.message ?? body.error ?? fallbackMessage);
+        err.status = response.status;
+        throw err;
+    }
+    return await response.json();
+}
+
 export function useRecipes() {
     const [recipes, setRecipes] = useState(null);
 
@@ -49,6 +62,38 @@ export async function getRecipe(recipeId) {
     }
 
     return response.json();
+}
+
+const listsUrl = (userId) => `/api/users/${encodeURIComponent(userId)}/shopping-lists`;
+
+// Create a new shopping list from an array of recipe IDs
+export async function createShoppingList(userId, name, recipeIds) {
+    const response = await fetch(`${listsUrl(userId)}/new`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, recipes: recipeIds }),
+    });
+    return handleResponse(response, "Unable to create shopping list.");
+}
+
+// Get all of a user's shopping lists.
+export async function getShoppingLists(userId) {
+    const response = await fetch(listsUrl(userId));
+    return handleResponse(response, "Unable to load shopping lists.");
+}
+
+// Get one shopping list by id.
+export async function getShoppingList(userId, listId) {
+    const response = await fetch(`${listsUrl(userId)}/${encodeURIComponent(listId)}`);
+    return handleResponse(response, "Unable to load shopping list.");
+}
+
+// Delete a shopping list. Resolves to { message: "Success" }.
+export async function deleteShoppingList(userId, listId) {
+    const response = await fetch(`${listsUrl(userId)}/${encodeURIComponent(listId)}`, {
+        method: "DELETE",
+    });
+    return handleResponse(response, "Unable to delete shopping list.");
 }
 
 async function favoriteRequest(path, method) {
