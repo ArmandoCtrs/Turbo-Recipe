@@ -91,9 +91,12 @@ export function BrowseRecipes() {
             setSearchResults(null);
             return;
         }
-        
+
+        // A whitespace-only query lists every recipe instead of matching names containing a space
+        const normalizedQuery = query.trim().toLowerCase();
+
         const results = recipes.filter((recipe) => {
-            const matchesQuery = !query || recipe.name.toLowerCase().includes(query.toLowerCase());
+            const matchesQuery = !normalizedQuery || recipe.name.toLowerCase().includes(normalizedQuery);
             const matchesTags = tags.length === 0 || tags.every(tag => recipe.tags.includes(tag));
             const matchesAuthor = !author || recipe.author === author;
 
