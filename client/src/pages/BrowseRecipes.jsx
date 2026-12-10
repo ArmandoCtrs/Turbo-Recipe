@@ -106,6 +106,8 @@ export function BrowseRecipes() {
         setSearchResults(results);
     }
 
+    // Last minute addition from when we implemented favorites: When rendering the sorted alphabetical results,
+    // favorited recipes should appear first.
     const sortedResults = searchResults && currentFavorites?.ids
         ? [...searchResults].sort((a, b) => Number(currentFavorites.ids.has(b.id)) - Number(currentFavorites.ids.has(a.id)))
         : searchResults;
